@@ -1,0 +1,77 @@
+name: Auto Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Topic / ide (kosongkan = brainstorm)'
+        required: false
+      model:
+        description: 'Model kryptonlab'
+        required: false
+        default: 'deepseek-v4.1-flash'
+      skill:
+        description: 'Skill'
+        required: false
+        default: 'stick-figure'
+  schedule:
+    - cron: '0 2 * * *'   # harian 09:00 WIB
+
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ANTHROPIC_BASE_URL: 'https://api.kryptonlab.id'
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: '200000'
+      CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT: '1'
+      MODEL: ${{ github.event.inputs.model || 'deepseek-v4.1-flash' }}
+      SKILL: ${{ github.event.inputs.skill || 'stick-figure' }}
+      TOPIC: ${{ github.event.inputs.topic }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install claude code
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude --version
+
+      - name: Clone skills + setup (voice models, playwright)
+        run: |
+          git clone --depth 1 https://github.com/artemnovitckii/claude-animation-skills.git /tmp/skills
+          bash /tmp/skills/install.sh --voice
+
+      - name: Brainstorm ide (kalau topic kosong)
+        id: brainstorm
+        run: bash scripts/brainstorm.sh
+
+      - name: Render video (skill)
+        run: bash scripts/render.sh
+
+      - name: Upload ke YouTube Shorts
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python3 scripts/youtube_upload.py --video "$(cat /tmp/video_path)"
+
+      - name: Upload artefak video
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-mp4
+          path: /tmp/output.mp4
+          if-no-files-found: error

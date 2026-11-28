@@ -1,0 +1,18 @@
+# secret/local
+.env
+*.local.json
+
+# artefak render
+*.mp4
+*.wav
+*.onnx
+*.bin
+stills/
+seg/
+image/
+
+# tools
+node_modules/
+.venv/
+__pycache__/
+.DS_Store
