@@ -67,7 +67,7 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-        run: python3 scripts/youtube_upload.py --video "$(cat /tmp/video_path)"
+        run: python3 scripts/youtube_upload.py --video "$(cat /tmp/video_path)" --title "$(cat /tmp/title.txt)" --description "$(cat /tmp/description.txt)"
 
       - name: Upload artefak video
         uses: actions/upload-artifact@v4

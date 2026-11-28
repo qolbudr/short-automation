@@ -26,21 +26,34 @@ Topic: "$TOPIC"
 Requirements:
 - Script in English (captions will be English because they come from the voiceover words). Follow the SKILL.md format (hook, common belief, "But" turn, examples, mechanism, payoff).
 - Check facts, hedge theories.
+- ADAPTIVE CHARACTERS/PROPS: the template is just a starting point. For each shot, design characters, props and backgrounds that MATCH the subject of that shot's caption/sentence. Do not keep the default pirate template unless the topic is actually about pirates. Add new props/characters (in web/env.js or a new web/env2.js listed in web/index.html, and web/chars.js) as needed so the visuals reflect the content. Keep the skill's art style (thick outlines, big white heads, bright palette).
 - Ikuti langkah SKILL.md secara lengkap: copy template, ganti script.json, buat voiceover via $PY (kokoro, sudah terpasang), align, tulis shots, render stills, build dengan make.sh.
 - SKILL_DIR=$SKILL_DIR, ENGINE=$ENGINE, KIT=$KIT.
 - Project folder: $WORKDIR (sudah berisi template).
-- Deliverable final: satu file .mp4. Copy final mp4 ke /tmp/output.mp4. Print path mp4 saat selesai.
+- Deliverable final: satu file .mp4 (WITH audio, bukan silent). Copy final mp4 ke /tmp/output.mp4. Print path mp4 saat selesai.
 EOF
 
 # jalankan; timeout 50 menit (render bisa lama)
 timeout 3000 claude -p --model "$MODEL" --dangerously-skip-permissions "$(cat /tmp/render_prompt.txt)" || true
 
-# cari mp4 hasil
-MP4=$(find "$WORKDIR" -maxdepth 1 -name '*.mp4' | head -n1)
-if [ -z "$MP4" ]; then
-  MP4=$(find /tmp/reels -name '*.mp4' | head -n1)
+# cari mp4 FINAL (dengan audio), bukan silent.mp4
+# urutan: nama == slug (output make.sh), lalu non-silent terbesar
+MP4="$WORKDIR/$SLUG.mp4"
+if [ ! -f "$MP4" ]; then
+  MP4=$(find "$WORKDIR" -maxdepth 1 -name '*.mp4' ! -name 'silent*' -printf '%s %p\n' 2>/dev/null | sort -rn | head -n1 | cut -d' ' -f2-)
 fi
-[ -n "$MP4" ] || { echo "render: tidak ada mp4"; exit 1; }
+if [ -z "$MP4" ] || [ ! -f "$MP4" ]; then
+  MP4=$(find /tmp/reels -name '*.mp4' ! -name 'silent*' | head -n1)
+fi
+[ -n "$MP4" ] && [ -f "$MP4" ] || { echo "render: tidak ada mp4"; exit 1; }
 cp "$MP4" /tmp/output.mp4
 echo "$MP4" > /tmp/video_path
 echo "RENDER_OK=$MP4"
+
+# title & deskripsi untuk YouTube (dari topic)
+echo "$TOPIC" > /tmp/title.txt
+cat > /tmp/description.txt <<EOF
+$TOPIC
+
+#shorts #whatif #education #youtubeshorts
+EOF
