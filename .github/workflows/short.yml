@@ -9,7 +9,7 @@ on:
       model:
         description: 'Model kryptonlab'
         required: false
-        default: 'gpt-5.6-luna'
+        default: 'deepseek-v4.1-flash'
       skill:
         description: 'Skill'
         required: false
@@ -26,7 +26,7 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       CLAUDE_CODE_MAX_CONTEXT_TOKENS: '200000'
       CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT: '1'
-      MODEL: ${{ github.event.inputs.model || 'gpt-5.6-luna' }}
+      MODEL: ${{ github.event.inputs.model || 'deepseek-v4.1-flash' }}
       SKILL: ${{ github.event.inputs.skill || 'stick-figure' }}
       TOPIC: ${{ github.event.inputs.topic }}
     steps:
