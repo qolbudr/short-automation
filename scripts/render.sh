@@ -24,8 +24,8 @@ Gunakan skill /$SKILL (SKILL.md ada di $SKILL_DIR) untuk membuat video penjelas 
 Topic: "$TOPIC"
 
 Requirements:
-- Script dalam Bahasa Indonesia, ikuti format SKILL.md (hook, kepercayaan umum, turn "Tapi", contoh, mekanisme, payoff).
-- Cek fakta, hedge teori.
+- Script in English (captions will be English because they come from the voiceover words). Follow the SKILL.md format (hook, common belief, "But" turn, examples, mechanism, payoff).
+- Check facts, hedge theories.
 - Ikuti langkah SKILL.md secara lengkap: copy template, ganti script.json, buat voiceover via $PY (kokoro, sudah terpasang), align, tulis shots, render stills, build dengan make.sh.
 - SKILL_DIR=$SKILL_DIR, ENGINE=$ENGINE, KIT=$KIT.
 - Project folder: $WORKDIR (sudah berisi template).
