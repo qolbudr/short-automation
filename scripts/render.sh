@@ -51,10 +51,16 @@ cp "$MP4" /tmp/output.mp4
 echo "$MP4" > /tmp/video_path
 echo "RENDER_OK=$MP4"
 
-# title & deskripsi untuk YouTube (dari topic)
-echo "$TOPIC" > /tmp/title.txt
-cat > /tmp/description.txt <<EOF
-$TOPIC
-
-#shorts #whatif #education #youtubeshorts
+# title & deskripsi YouTube — selalu Bahasa Inggris (dari topic, apapun bahasanya)
+cat > /tmp/meta_prompt.txt <<EOF
+Topic: "$TOPIC"
+Write YouTube Short metadata in ENGLISH ONLY, even if the topic is in another language.
+Reply with exactly two lines, nothing else:
+LINE1=<a short catchy title, under 60 characters>
+LINE2=<a 1-2 sentence description, end with hashtags #shorts #whatif #youtubeshorts>
 EOF
+timeout 120 claude -p --model "$MODEL" --dangerously-skip-permissions "$(cat /tmp/meta_prompt.txt)" > /tmp/meta_raw.txt 2>/dev/null || true
+sed -n 's/^LINE1=//p' /tmp/meta_raw.txt | head -n1 > /tmp/title.txt
+sed -n 's/^LINE2=//p' /tmp/meta_raw.txt | head -n1 > /tmp/description.txt
+[ -s /tmp/title.txt ] || echo "$TOPIC" > /tmp/title.txt
+[ -s /tmp/description.txt ] || { echo "$TOPIC"; echo ""; echo "#shorts #whatif #youtubeshorts"; } > /tmp/description.txt
