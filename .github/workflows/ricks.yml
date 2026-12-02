@@ -62,8 +62,12 @@ jobs:
         id: brainstorm
         run: bash scripts/brainstorm.sh
 
+      - name: Build project dari topik (ricksclips-style, dunia custom)
+        run: |
+          echo "PROJ_PATH=$(bash scripts/ricks_make_project.sh)" >> "$GITHUB_ENV"
+
       - name: Render video (ricksclips-style)
-        run: bash scripts/ricks_render.sh ricksclips-style/projects/test01
+        run: bash scripts/ricks_render.sh "$PROJ_PATH"
 
       - name: Simpan topik terpakai (hindari ide ulang)
         run: |
