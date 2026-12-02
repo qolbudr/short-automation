@@ -63,7 +63,7 @@ echo "silent mp4 ok"
 
 # 4b) voice Kokoro: narasi (dari /tmp/narasi.txt) lalu mux ke mp4
 [ -s /tmp/narasi.txt ] || echo "What if the internet disappeared? People would talk to each other for real." > /tmp/narasi.txt
-python3 scripts/tts_kokoro.py /tmp/narasi.txt /tmp/voice.wav --voice af_sarah --speed 1.0
+python3 scripts/tts_kokoro.py /tmp/narasi.txt /tmp/voice.wav --voice am_michael --speed 1.12
 ffmpeg -y -i /tmp/output_silent.mp4 -i /tmp/voice.wav -c:v copy -c:a aac -b:a 128k -shortest -movflags +faststart /tmp/output.mp4
 cp /tmp/output.mp4 /tmp/video_path
 echo "/tmp/output.mp4" > /tmp/video_path

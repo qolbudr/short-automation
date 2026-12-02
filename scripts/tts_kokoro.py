@@ -9,7 +9,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("script")
     ap.add_argument("out")
-    ap.add_argument("--voice", default="af_sarah")
+    ap.add_argument("--voice", default="am_michael")
     ap.add_argument("--speed", type=float, default=1.0)
     a = ap.parse_args()
 

@@ -8,7 +8,6 @@ REPO="$ROOT/ricksclips-style"
 DEFAULT="$REPO/projects/test01"
 
 TOPIC="$(cat /tmp/topic.txt 2>/dev/null || true)"
-: "${TOPIC:}"
 MODEL="${MODEL:-deepseek-v4.1-flash}"
 
 # tidak ada topik / tidak ada claude -> template
