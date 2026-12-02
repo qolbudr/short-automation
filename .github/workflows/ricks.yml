@@ -34,6 +34,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
+      - name: Install kokoro TTS
+        run: |
+          pip install kokoro misaki[en] numpy soundfile
+
       - name: Setup ricksclips-style (playwright)
         working-directory: ricksclips-style
         run: |

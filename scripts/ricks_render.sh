@@ -42,10 +42,18 @@ mkdir -p "$STILLS"
 ( cd "$PROJ" && WEB="$WEB" node "$REPO/tools/render.mjs" "$STILLS" "0-$((TOTAL-1))" )
 
 # 4) mp4 dari jpg (1080x1920, 30fps, silent)
-ffmpeg -y -framerate 30 -i "$STILLS/f%04d.jpg" -c:v libx264 -pix_fmt yuv420p -preset veryfast -crf 18 -movflags +faststart /tmp/output.mp4
+ffmpeg -y -framerate 30 -i "$STILLS/f%04d.jpg" -c:v libx264 -pix_fmt yuv420p -preset veryfast -crf 18 -movflags +faststart /tmp/output_silent.mp4
+echo "silent mp4 ok"
+
+# 4b) voice Kokoro: narasi English dari topik, lalu mux ke mp4
+cat > /tmp/narasi.txt <<EOF
+What if the internet suddenly disappeared? You would not be reading this. Gone are the cat videos and the memes. But also gone are the work emails, the maps, the calls to family far away. Humanity leans on this invisible web for everything. Without it, we would go back to letters, to asking strangers for directions, to waiting, to talking face to face. The world would slow down. Maybe we would not like it. But maybe, just maybe, we would finally talk to each other for real.
+EOF
+python3 scripts/tts_kokoro.py /tmp/narasi.txt /tmp/voice.wav --voice af_sarah --speed 1.0
+ffmpeg -y -i /tmp/output_silent.mp4 -i /tmp/voice.wav -c:v copy -c:a aac -b:a 128k -shortest -movflags +faststart /tmp/output.mp4
 cp /tmp/output.mp4 /tmp/video_path
 echo "/tmp/output.mp4" > /tmp/video_path
-echo "RENDER_OK=/tmp/output.mp4 ($TOTAL frames)"
+echo "RENDER_OK=/tmp/output.mp4 ($TOTAL frames + kokoro voice)"
 
 # 5) metadata — pakai topik dari /tmp/topic.txt kalau ada
 TOPIC="$(cat /tmp/topic.txt 2>/dev/null || true)"
