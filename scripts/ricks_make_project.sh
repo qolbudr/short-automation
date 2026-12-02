@@ -8,7 +8,7 @@ REPO="$ROOT/ricksclips-style"
 DEFAULT="$REPO/projects/test01"
 
 TOPIC="$(cat /tmp/topic.txt 2>/dev/null || true)"
-MODEL="${MODEL:-deepseek-v4.1-flash}"
+BUILD_MODEL="${MODEL_BUILD:-gpt-5.6-luna}"
 
 # tidak ada topik / tidak ada claude -> template
 if [ -z "$TOPIC" ] || ! command -v claude >/dev/null 2>&1; then
@@ -40,12 +40,12 @@ Selesai, print HANYA baris terakhir: PROJECT_OK=projects/$SLUG
 EOF
 
 # jalankan claude di dalam repo
-( cd "$REPO" && timeout 1800 claude -p --model "$MODEL" --dangerously-skip-permissions "$(cat /tmp/make_project_prompt.txt)" > /tmp/make_project_log.txt 2>&1 ) || true
+( cd "$REPO" && timeout 1800 claude -p --model "$BUILD_MODEL" --dangerously-skip-permissions "$(cat /tmp/make_project_prompt.txt)" > /tmp/make_project_log.txt 2>&1 ) || true
 
 # validasi hasil build
 if [ -f "$NEW/web/main.js" ] && [ -f "$NEW/web/story.js" ]; then
   # cek ESM + TOTAL
-  [ -f "$NEW/package.json" ] || printf '%s\n' '{"name":"ricks-"+","private":true,"type":"module"}' > "$NEW/package.json"
+  [ -f "$NEW/package.json" ] || printf '%s\n' '{"name":"ricks-proj","private":true,"type":"module"}' > "$NEW/package.json"
   if ( cd "$NEW" && node -e "import('./web/story.js').then(m=>{if(m.TOTAL>0)console.log('OK');else process.exit(1)}).catch(()=>process.exit(1))" ) >/dev/null 2>&1; then
     # cek main.js ESM parse
     if ( cd "$NEW" && node --check web/main.js ) >/dev/null 2>&1; then
