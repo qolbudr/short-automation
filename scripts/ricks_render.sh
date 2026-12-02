@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+# Render video Ricks-clips-style (9:16) + metadata YouTube.
+# Arg1: path project (default ricksclips-style/projects/test01)
+# Keluaran: /tmp/output.mp4, /tmp/video_path, /tmp/title.txt, /tmp/description.txt
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PROJ="${1:-$ROOT/ricksclips-style/projects/test01}"
+PROJ="$(cd "$PROJ" && pwd)"
+WEB="$PROJ/web"
+REPO="$(cd "$ROOT/ricksclips-style" && pwd)"
+
+[ -f "$WEB/main.js" ] || { echo "project web/main.js tak ada: $WEB"; exit 1; }
+
+# 1) bundle toon.js (toonbase + roman + rick + rick_ext + cast)
+python3 - "$REPO" "$PROJ" <<'PY'
+import sys, glob
+repo, proj = sys.argv[1], sys.argv[2]
+parts = [
+    open(f"{repo}/engine/web/toonbase.js").read(),
+    open(f"{repo}/engine/web/roman.js").read(),
+    open(f"{repo}/characters/rick.js").read(),
+    open(f"{repo}/characters/rick_ext.js").read(),
+]
+for cast in glob.glob(f"{proj}/*_cast.js"):
+    c = open(cast).read()
+    parts.append(c[: c.index("export const CAST")] if "export const CAST" in c else c)
+open(f"{proj}/web/toon.js", "w").write("\n".join(parts))
+print("toon.js ok")
+PY
+
+# 2) baca TOTAL frame dari story.js (butuh type:module)
+[ -f "$PROJ/package.json" ] || printf '%s\n' '{"name":"ricks-proj","private":true,"type":"module"}' > "$PROJ/package.json"
+TOTAL=$(cd "$PROJ" && node -e "import('./web/story.js').then(m=>console.log(m.TOTAL))")
+[ -n "$TOTAL" ] && [ "$TOTAL" -gt 0 ] || { echo "TOTAL invalid"; exit 1; }
+echo "TOTAL=$TOTAL frames"
+
+# 3) render semua frame
+STILLS="$(dirname "$PROJ")/stills/ricks"
+rm -rf "$STILLS"
+mkdir -p "$STILLS"
+( cd "$PROJ" && WEB="$WEB" node "$REPO/tools/render.mjs" "$STILLS" "0-$((TOTAL-1))" )
+
+# 4) mp4 dari jpg (1080x1920, 30fps, silent)
+ffmpeg -y -framerate 30 -i "$STILLS/f%04d.jpg" -c:v libx264 -pix_fmt yuv420p -preset veryfast -crf 18 -movflags +faststart /tmp/output.mp4
+cp /tmp/output.mp4 /tmp/video_path
+echo "/tmp/output.mp4" > /tmp/video_path
+echo "RENDER_OK=/tmp/output.mp4 ($TOTAL frames)"
+
+# 5) metadata — pakai topik dari /tmp/topic.txt kalau ada
+TOPIC="$(cat /tmp/topic.txt 2>/dev/null || true)"
+: "${TOPIC:=Apa yang terjadi jika tidak ada internet}"
+printf '%s\n' "$TOPIC" > /tmp/title.txt
+printf '%s\n\n' "$TOPIC" > /tmp/description.txt
+printf '%s\n' "#shorts #whatif #ricksclips" >> /tmp/description.txt

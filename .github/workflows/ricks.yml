@@ -1,0 +1,63 @@
+name: Ricks Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Topik / ide (kalau kosong, pakai bawaan)'
+        required: false
+      skill:
+        description: 'Skill'
+        required: false
+        default: 'ricksclips-style'
+jobs:
+  ricks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    env:
+      TOPIC: ${{ github.event.inputs.topic }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Setup ricksclips-style (playwright)
+        working-directory: ricksclips-style
+        run: |
+          npm install playwright@1.49.1
+          npx playwright install chromium
+          npx playwright install-deps chromium
+
+      - name: Tulis topik ke /tmp
+        run: |
+          if [ -n "$TOPIC" ]; then printf '%s\n' "$TOPIC" > /tmp/topic.txt; else echo "Apa yang terjadi jika tidak ada internet" > /tmp/topic.txt; fi
+
+      - name: Render video (ricksclips-style)
+        run: bash scripts/ricks_render.sh ricksclips-style/projects/test01
+
+      - name: Upload ke YouTube Shorts
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python3 scripts/youtube_upload.py --video "$(cat /tmp/video_path)" --title "$(cat /tmp/title.txt)" --description "$(cat /tmp/description.txt)"
+
+      - name: Upload artefak video
+        uses: actions/upload-artifact@v4
+        with:
+          name: ricks-short-mp4
+          path: /tmp/output.mp4
+          if-no-files-found: error
