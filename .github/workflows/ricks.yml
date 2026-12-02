@@ -4,12 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       topic:
-        description: 'Topik / ide (kalau kosong, pakai bawaan)'
+        description: 'Topic / ide (kosongkan = brainstorm)'
         required: false
-      skill:
-        description: 'Skill'
+      model:
+        description: 'Model'
         required: false
-        default: 'ricksclips-style'
+        default: 'deepseek-v4.1-flash'
+  schedule:
+    - cron: '0 2 * * *'
+
 jobs:
   ricks:
     runs-on: ubuntu-latest
@@ -17,6 +20,11 @@ jobs:
     permissions:
       contents: write
     env:
+      ANTHROPIC_BASE_URL: 'https://api.kryptonlab.id'
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: '200000'
+      CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT: '1'
+      MODEL: ${{ github.event.inputs.model || 'deepseek-v4.1-flash' }}
       TOPIC: ${{ github.event.inputs.topic }}
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +42,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
+      - name: Install claude code
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude --version
+
       - name: Install kokoro TTS
         run: |
           pip install kokoro misaki[en] numpy soundfile
@@ -45,12 +58,25 @@ jobs:
           npx playwright install chromium
           npx playwright install-deps chromium
 
-      - name: Tulis topik ke /tmp
-        run: |
-          if [ -n "$TOPIC" ]; then printf '%s\n' "$TOPIC" > /tmp/topic.txt; else echo "Apa yang terjadi jika tidak ada internet" > /tmp/topic.txt; fi
+      - name: Brainstorm ide (kalau topic kosong)
+        id: brainstorm
+        run: bash scripts/brainstorm.sh
 
       - name: Render video (ricksclips-style)
         run: bash scripts/ricks_render.sh ricksclips-style/projects/test01
+
+      - name: Simpan topik terpakai (hindari ide ulang)
+        run: |
+          if [ -f /tmp/topic.txt ] && [ -s /tmp/topic.txt ]; then
+            F="used_topics.txt"
+            printf '%s\n' "$(cat /tmp/topic.txt)" >> "$F"
+            sort -u "$F" -o "$F"
+            git config user.name "auto"
+            git config user.email "auto@local"
+            git add "$F"
+            git commit -m "log used topic: $(cat /tmp/topic.txt)" || true
+            git push -q origin main || echo "warn: push used_topics gagal"
+          fi
 
       - name: Upload ke YouTube Shorts
         env:
