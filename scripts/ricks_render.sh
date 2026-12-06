@@ -51,6 +51,18 @@ TOTAL=$(cd "$PROJ" && node -e "import('./web/story.js').then(m=>console.log(m.TO
 [ -n "$TOTAL" ] && [ "$TOTAL" -gt 0 ] || { echo "TOTAL invalid"; exit 1; }
 echo "TOTAL=$TOTAL frames"
 
+# 2.5) sanitasi nama karakter tak dikenal (cegah crash O.skin undefined)
+python3 "$ROOT/scripts/ricks_sanitize.py" "$WEB/story.js" || true
+
+# 2.6) smoke test: render 1 frame dulu, gagal cepat kalau story/main rusak
+SMOKE=/tmp/ricks_smoke
+rm -rf "$SMOKE"; mkdir -p "$SMOKE"
+if ! ( cd "$PROJ" && WEB="$WEB" node "$REPO/tools/render.mjs" "$SMOKE" "0" ) > /tmp/ricks_smoke.log 2>&1; then
+  echo "SMOKE FAIL:"; tail -20 /tmp/ricks_smoke.log; exit 1
+fi
+[ -f "$SMOKE/f0000.jpg" ] || { echo "SMOKE FAIL: frame kosong"; tail -20 /tmp/ricks_smoke.log; exit 1; }
+echo "smoke ok"
+
 # 3) render semua frame
 STILLS="$(dirname "$PROJ")/stills/ricks"
 rm -rf "$STILLS"
