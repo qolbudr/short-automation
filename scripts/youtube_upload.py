@@ -15,8 +15,22 @@ def get_access_token(client_id, client_secret, refresh_token):
         "grant_type": "refresh_token",
     }).encode()
     req = urllib.request.Request(TOKEN_URL, data=body, method="POST")
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)["access_token"]
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)["access_token"]
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode(errors="ignore")
+        if "invalid_grant" in detail:
+            raise SystemExit(
+                "YOUTUBE_REFRESH_TOKEN mati/revoked.\n"
+                "Penyebab umum: OAuth consent screen masih 'Testing' -> Google paksa\n"
+                "refresh token expired tiap 7 hari.\n"
+                "Fix permanen: Google Cloud Console > APIs & Services > OAuth consent\n"
+                "screen > Publish app (status jadi 'In production'). Lalu generate token\n"
+                "baru sekali: python3 scripts/oauth_helper.py\n"
+                f"detail: {detail}"
+            )
+        raise SystemExit(f"token exchange gagal: {e.code} {detail}")
 
 
 def resumable_upload(token, path, title, description, category_id="28", privacy="public"):
